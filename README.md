@@ -1,52 +1,46 @@
-# Amber Ice — Curling
+# Amber Ice Curling
 
-An original, complete top-down curling game in a single static file.
-Open `game/index.html` in a desktop browser — no build step, no network
-requests, no external assets.
+[![make.fun competition](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/c/best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/borquezmickie200-cmd/amber-ice-curling/rank.svg)](https://make.fun/c/best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/borquezmickie200-cmd/amber-ice-curling/reward.svg)](https://make.fun/c/best-curling-game-20261228-2125)
 
-You play **Amber** against the **Teal** AI over 4 ends, 6 stones per team
-per end. The hammer (last stone) starts with Amber and passes to the team
-that did not score; a blanked end keeps the hammer where it is. Only the
-team with the stone closest to the button scores, one point per stone
-beating the opponent's best.
+An original top-down curling game built for the
+[make.fun curling competition](https://make.fun/c/best-curling-game-20261228-2125).
+You skip the Amber stones against a Teal AI over four ends, six stones a side.
 
-## How to play
+![Amber sweeping a draw into the house](screenshots/1-cover.png)
 
-- **Aim** — move the mouse, or use `↑` / `↓`. The dotted line previews the
-  stone's path including curl.
-- **Throw** — hold mouse or `Space` to charge power, release to throw.
-  About one-third power draws to the button; full power is a takeout.
-- **Spin** — `A` curls one way, `D` the other. The stone bends more as it
-  slows down, like real ice.
-- **Sweep** — while your stone slides, hold mouse or `S`. Sweeping makes it
-  carry farther, curl less, and leaves a frost brush trail.
-- A thrown stone that stops short of the hog line is removed. Stones that
-  leave the side of the sheet or pass the back line are out of play.
-- `Enter` advances after an end, `R` restarts the match, `M` toggles sound.
-  Buttons above the sheet offer a demo scene, sound toggle, and restart.
+## Play
 
-The Teal AI draws to the house and attempts takeouts on Amber stones
-sitting in it, compensating for curl.
+Open `game/index.html` in desktop Chrome — it is a single static file and
+plays fully offline, no build step and no network requests.
 
-## Structure
+- **Mouse** aims at the house; **wheel / ↑ ↓** sets throwing weight
+  (guard, draw, hit, or takeout), **← →** sets curl.
+- **Click / Space** delivers the stone. The dotted line previews its path.
+- **Hold mouse / Space / S** while your stone slides to sweep: the brush
+  trail polishes the ice, so the stone travels farther and straighter.
+- **I/J/K/L** nudges the target for keyboard-only play; **P** pauses,
+  **R** restarts, **M** toggles sound, **H** shows help.
 
-- `game/index.html` — the whole game: HTML, CSS, canvas rendering,
-  physics (friction, curl, sweeping, stone collisions), AI, HUD showing
-  end, score, hammer, and stones left, plus WebAudio sound effects.
-- `game/index.html?demo` — a staged mid-match scene.
-- `game/index.html?shot=1` … `?shot=4` — 1280×480 screenshot scenes
-  (house battle, aiming, sweeping, end scoring) for entry screenshots.
-- `LICENSE` — MIT.
-- `STATUS.md` — preparation status and what remains before any submission.
+Stones collide with real momentum, curl more as they slow, and a stone that
+stops short of the hog line is removed. The team with the stone closest to
+the button scores one point per stone nearer than the opponent's best.
+Hammer (last stone) passes to the team that did not score; a blank end
+keeps it. The Teal AI draws, guards, and plays takeouts with human-ish error.
 
-## Status
+## Hand-in
 
-Prepared locally for the free make.fun bounty "Make the best curling game"
-(deadline 2027-01-05 05:25 Asia/Shanghai). **Not submitted.**
-The kit was audited on 2027-01-01 (all 24 kit files match `kit.json`
-checksums; `vendor/makefun-game.ts` has no network or process access) and
-copied unchanged into `vendor/`. `main.ts` builds `game/`, `screenshots/`
-and `dossier.json` deterministically. Four real screenshots are in
-`screenshots/`. Still pending, each needing Borquez's approval first:
-bundling the AI session transcripts with the kit CLI, the choice of
-public GitHub repository vs source bundle, and the submission itself.
+`main.ts` (Node 22, standard library only) copies `game/` and
+`screenshots/` to `/output` and writes `dossier.json` with the vendored
+make.fun library in `vendor/makefun-game.ts`:
+
+```sh
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+```
+
+Screenshots are real renders of the game (`game/index.html?shot=1` … `?shot=4`).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
