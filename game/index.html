@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Amber Ice Curling</title>
 <style>
   html, body { margin: 0; padding: 0; background: #081826; }
@@ -65,6 +66,9 @@ function scoreEnd(stones) {
   if (!inHouse.length) return { team: -1, points: 0, counting: [] };
   const team = inHouse[0].s.team;
   const opp = inHouse.find(e => e.s.team !== team);
+  if (opp && Math.abs(opp.d - inHouse[0].d) < 1e-9) {
+    return { team: -1, points: 0, counting: [] };   // dead tie: blank end
+  }
   const limit = opp ? opp.d : Infinity;
   const counting = inHouse.filter(e => e.s.team === team && e.d < limit).map(e => e.s);
   return { team, points: counting.length, counting };
@@ -119,6 +123,8 @@ function stepPhysics(stones, dt, sweepId) {
         b.vx += impulse * nx; b.vy += impulse * ny;
         a.moving = Math.hypot(a.vx, a.vy) >= 5;
         b.moving = Math.hypot(b.vx, b.vy) >= 5;
+        if (!a.moving) { a.vx = 0; a.vy = 0; }
+        if (!b.moving) { b.vx = 0; b.vy = 0; }
         events.push({ type: 'hit', power: rel, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
       }
     }
@@ -195,7 +201,7 @@ function throwStone(team, angle, speed, spin) {
   G.stones.push(s);
   G.thrown[team]++;
   G.deliveredId = s.id;
-  G.trail = [{ x: s.x, y: s.y }];
+  G.trail = [];   // brush marks appear only where someone actually sweeps
   G.phase = 'moving';
   G.message = team === 0 ? 'Sweep! Hold mouse or Space to brush it farther.'
                          : 'Teal delivers…';
@@ -257,7 +263,7 @@ function settleDelivery() {
   for (const s of G.stones) {
     if (s.active && isOutOfPlay(s)) { s.active = false; s.moving = false; }
   }
-  if (delivered && delivered.active && delivered.x < HOG_X) {
+  if (delivered && delivered.active && !delivered.crossedHog) {
     delivered.active = false;
     note = 'Hogged! It never crossed the hog line.';
   }
@@ -366,6 +372,7 @@ canvas.addEventListener('touchend', () => {
 window.addEventListener('keydown', ev => {
   const k = ev.key.toLowerCase();
   G.keys[k] = true;
+  if (ev.repeat) return;   // holding Space to sweep must not throw the next stone
   if ([' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) ev.preventDefault();
   if (G.shotMode) return;
   if (k === 'r') resetMatch();
@@ -619,6 +626,8 @@ function drawHud() {
   text('🔨 HAMMER · ' + TEAMS[G.hammer].name.toUpperCase(), hx + 98, 30, 14.5, '#10222f', 'center', 800);
   const turnTeam = (G.phase === 'over' || G.phase === 'banner') ? -1 : G.turn;
   text(turnTeam < 0 ? (G.phase === 'over' ? 'Match over' : 'End complete') :
+       G.phase === 'moving' ? TEAMS[turnTeam].name + ' stone sliding…' :
+       G.phase === 'aiAim' ? 'Teal is lining it up…' :
        TEAMS[turnTeam].name + ' to throw · stone ' +
        Math.min(STONES_PER_TEAM, G.thrown[turnTeam] + 1) + ' of ' + STONES_PER_TEAM,
        hx + 98, 58, 13, '#cfe6f5', 'center', 600);
@@ -751,7 +760,7 @@ function update(dt) {
   if (G.phase === 'moving') {
     const delivered = G.stones.find(s => s.id === G.deliveredId);
     const wantSweep = delivered && delivered.moving &&
-      (G.mouseDown || G.keys[' '] || G.keys['s'] ||
+      ((delivered.team === 0 && (G.mouseDown || G.keys[' '] || G.keys['s'])) ||
        (delivered.team === 1 && G.aiSweep && Math.sin(G.time * 2.4) > -0.2));
     G.sweeping = !!wantSweep;
     const steps = 4;
@@ -760,7 +769,11 @@ function update(dt) {
                                  G.sweeping ? G.deliveredId : -1);
       for (const e of events) if (e.power > 26) playHit(e.power);
     }
-    if (delivered && delivered.active) {
+    for (const s of G.stones) {
+      if (s.active && isOutOfPlay(s)) { s.active = false; s.moving = false; s.vx = 0; s.vy = 0; }
+    }
+    if (delivered && delivered.x >= HOG_X) delivered.crossedHog = true;
+    if (delivered && delivered.active && G.sweeping) {
       const last = G.trail[G.trail.length - 1];
       if (!last || dist(last.x, last.y, delivered.x, delivered.y) > 7) {
         G.trail.push({ x: delivered.x, y: delivered.y });
